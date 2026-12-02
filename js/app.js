@@ -342,8 +342,19 @@
     const name = user.name || user.nama || user.email || "Pengguna";
     const hasPageSearch = ["catalog", "courses", "library"].includes(routeInfo().name);
     const search = hasPageSearch ? "" : '<label class="searchbox">' + icon("search") + '<span class="sr-only">Cari kelas</span><input id="global-search" type="search" placeholder="Cari kelas..."></label>';
+    const memberPreview = role === "admin"
+      ? '<a class="btn btn-secondary btn-sm view-member-link" href="' + esc(memberPreviewUrl()) + '" target="_blank" rel="noopener noreferrer" aria-label="Pratinjau tampilan Member di tab baru, data contoh tidak tersimpan" title="Pratinjau Member (data contoh, tidak tersimpan)">' + icon("visibility") + '<span class="view-member-label">View Member</span></a>'
+      : "";
     return '<header class="topbar"><div class="topbar-left"><button class="icon-button mobile-menu" data-action="toggle-sidebar" aria-label="Buka menu">' + icon("menu") + '</button>' + search + '</div>' +
-      '<div class="topbar-actions"><span class="role-pill">' + esc(roleLabel(role)) + '</span><button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="' + (currentTheme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode malam") + '" title="' + (currentTheme === "dark" ? "Mode terang" : "Mode malam") + '">' + icon(currentTheme === "dark" ? "light_mode" : "dark_mode") + '</button><button class="icon-button notification-button" aria-label="Notifikasi">' + icon("notifications") + '</button><button class="icon-button logout-button" data-action="logout" aria-label="Keluar" title="Keluar">' + icon("logout") + '</button><div class="user-chip"><div class="avatar">' + esc(initials(name)) + '</div><div class="user-meta"><strong>' + esc(name) + '</strong><small>' + esc(roleLabel(role)) + '</small></div></div></div></header>';
+      '<div class="topbar-actions"><span class="role-pill">' + esc(roleLabel(role)) + '</span>' + memberPreview + '<button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="' + (currentTheme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode malam") + '" title="' + (currentTheme === "dark" ? "Mode terang" : "Mode malam") + '">' + icon(currentTheme === "dark" ? "light_mode" : "dark_mode") + '</button><button class="icon-button notification-button" aria-label="Notifikasi">' + icon("notifications") + '</button><button class="icon-button logout-button" data-action="logout" aria-label="Keluar" title="Keluar">' + icon("logout") + '</button><div class="user-chip"><div class="avatar">' + esc(initials(name)) + '</div><div class="user-meta"><strong>' + esc(name) + '</strong><small>' + esc(roleLabel(role)) + '</small></div></div></div></header>';
+  }
+
+  function memberPreviewUrl() {
+    const url = new URL(location.href);
+    url.searchParams.set("demo", "1");
+    url.searchParams.set("role", "member");
+    url.hash = "#/dashboard";
+    return url.href;
   }
 
   function shell(content, user, role) {

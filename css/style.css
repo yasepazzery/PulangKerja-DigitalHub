@@ -67,6 +67,8 @@ img { max-width: 100%; }
 .searchbox input { width: 100%; height: 42px; padding: 0 14px 0 42px; border: 1px solid var(--outline); border-radius: 12px; outline: 0; color: var(--ink); background: var(--surface); box-shadow: 0 2px 8px rgba(40,40,58,.04); }
 .searchbox input:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,85,199,.15); }
 .role-pill { padding: 5px 11px; border-radius: 999px; background: #9ff3d8; color: #002018; font-size: 11px; font-weight: 600; }
+.view-member-link { min-height: 44px; gap: 6px; white-space: nowrap; text-decoration: none; }
+.view-member-link .material-symbols-outlined { font-size: 18px; }
 .icon-button { position: relative; width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 11px; color: #474553; background: transparent; }
 .icon-button:hover { background: var(--surface-tint); }
 .user-chip { gap: 9px; }
@@ -275,6 +277,8 @@ tbody tr:hover { background: #f8fafc; }
   .topbar { padding: 0 14px; gap: 10px; }
   .topbar-actions { gap: 7px; }
   .user-meta, .role-pill { display: none; }
+  .view-member-link { width: 44px; padding: 0; }
+  .view-member-label { display: none; }
   .notification-button { display: none; }
   .page-content { padding: 20px 16px calc(84px + env(safe-area-inset-bottom)); }
   .dashboard-grid, .lesson-layout { grid-template-columns: 1fr; }
