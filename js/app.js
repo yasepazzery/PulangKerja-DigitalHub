@@ -11,6 +11,7 @@
   const DEMO_ROLE = ["admin", "mentor", "member"].includes(demoParams.get("role")) ? demoParams.get("role") : "member";
   const SESSION_KEY = "pkdh_session";
   const THEME_KEY = "pkdh_theme";
+  const DEMO_VIDEO_URL = "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?rel=0";
   let currentTheme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
   let googleIdentityInitialized = false;
   const DEMO_USER = { name: "Rina Setyawati", email: "rina@example.test", role: "member", status: "active" };
@@ -41,10 +42,20 @@
 
   const demo = {
     courses: [
-      { id: "c1", title: "Google Apps Script & Automasi Workflow Modern", level: "Menengah", mentor: "Tania Larasati", lessonCount: 20, description: "Bangun otomasi spreadsheet, trigger harian, dan workflow kerja yang efisien.", progress: 68, enrolled: true, color: "lilac" },
-      { id: "c2", title: "Dasar Pemrograman Web & Automasi No-Code", level: "Pemula", mentor: "Danang Wicaksono", lessonCount: 18, description: "Mulai dari konsep web hingga membangun otomasi tanpa kode.", progress: 100, enrolled: true, color: "teal" },
-      { id: "c3", title: "Arsitektur Enterprise & REST API Apps Script", level: "Tingkat Lanjut", mentor: "Tania Larasati", lessonCount: 24, description: "Rancang API yang aman, mudah dipelihara, dan siap berkembang.", progress: 25, enrolled: true, color: "peach" },
-      { id: "c4", title: "Google Sheets Formula untuk Kerja Harian", level: "Pemula", mentor: "Rizky Pratama", lessonCount: 12, description: "Olah data lebih cepat dengan formula dan teknik spreadsheet praktis.", progress: 0, enrolled: false, color: "teal" }
+      { id: "c1", title: "Google Apps Script & Automasi Workflow Modern", level: "Menengah", mentor: "Tania Larasati", lessonCount: 4, description: "Bangun otomasi spreadsheet, trigger harian, dan workflow kerja yang efisien.", progress: 68, enrolled: true, color: "lilac" },
+      { id: "c2", title: "Dasar Pemrograman Web & Automasi No-Code", level: "Pemula", mentor: "Danang Wicaksono", lessonCount: 4, description: "Mulai dari konsep web hingga membangun otomasi tanpa kode.", progress: 100, enrolled: true, color: "teal" },
+      { id: "c3", title: "Arsitektur Enterprise & REST API Apps Script", level: "Tingkat Lanjut", mentor: "Tania Larasati", lessonCount: 4, description: "Rancang API yang aman, mudah dipelihara, dan siap berkembang.", progress: 25, enrolled: true, color: "peach" },
+      { id: "c4", title: "Google Sheets Formula untuk Kerja Harian", level: "Pemula", mentor: "Rizky Pratama", lessonCount: 4, description: "Olah data lebih cepat dengan formula dan teknik spreadsheet praktis.", progress: 0, enrolled: false, color: "teal" }
+    ],
+    users: [
+      { name: "Rina Setyawati", email: "rina@example.test", role: "member", status: "Aktif" },
+      { name: "Budi Santoso", email: "budi@example.test", role: "member", status: "Aktif" },
+      { name: "Siti Rahma", email: "siti@example.test", role: "member", status: "Aktif" },
+      { name: "Dimas Pratama", email: "dimas@example.test", role: "member", status: "Aktif" },
+      { name: "Maya Putri", email: "maya@example.test", role: "member", status: "Aktif" },
+      { name: "Arif Nugraha", email: "arif@example.test", role: "member", status: "Menunggu" },
+      { name: "Tania Larasati", email: "tania@example.test", role: "mentor", status: "Aktif" },
+      { name: "Danang Wicaksono", email: "danang@example.test", role: "mentor", status: "Aktif" }
     ],
     library: [
       { id: "s1", type: "Prompt AI", category: "Prompt ChatGPT & Claude", level: "Pemula", title: "Prompt Perumusan SOP dari Notulen", description: "Ubah catatan rapat menjadi dokumen SOP yang terstruktur.", content: "Bertindaklah sebagai analis proses. Susun catatan rapat berikut menjadi SOP dengan tujuan, ruang lingkup, langkah kerja, penanggung jawab, dan indikator keberhasilan." },
@@ -57,10 +68,10 @@
       { id: "w3", title: "Pencatat Kebiasaan Belajar", description: "Web app ringan untuk merencanakan sesi belajar dan memantau konsistensi.", demoUrl: "https://example.com/belajar", sourceUrl: "", author: "Tania Larasati", status: "pending", submittedAt: "2026-11-22T08:00:00.000Z", email: "tania@example.test" }
     ],
     lessons: [
-      { id: "l1", title: "Pengantar Apps Script & Spreadsheet", duration: "12 menit", completed: true },
-      { id: "l2", title: "Manipulasi Cell dan Batch Read", duration: "16 menit", completed: true },
-      { id: "l3", title: "Integrasi Sheets API & Google Drive", duration: "18 menit", completed: false },
-      { id: "l4", title: "Pengaturan Hak Akses dan Keamanan", duration: "21 menit", completed: false }
+      { id: "l1", title: "Pengantar Apps Script & Spreadsheet", duration: "12 menit", completed: true, videoUrl: DEMO_VIDEO_URL },
+      { id: "l2", title: "Manipulasi Cell dan Batch Read", duration: "16 menit", completed: true, videoUrl: DEMO_VIDEO_URL },
+      { id: "l3", title: "Integrasi Sheets API & Google Drive", duration: "18 menit", completed: false, videoUrl: DEMO_VIDEO_URL },
+      { id: "l4", title: "Pengaturan Hak Akses dan Keamanan", duration: "21 menit", completed: false, videoUrl: DEMO_VIDEO_URL }
     ],
     quiz: {
       id: "q1",
@@ -159,8 +170,10 @@
     if (action === "member.dashboard" || action === "admin.dashboard" || action === "mentor.dashboard" || action === "admin.reports") {
       const activities = [
         { name: "Rina Setyawati", course: "Google Apps Script & Automasi Workflow Modern", level: "Menengah", enrolledAt: new Date(Date.now() - 2 * 86400000).toISOString(), progress: 70, quiz: "Lulus (Skor 92)", certificate: "Belum terbit" },
-        { name: "Budi Santoso", course: "Dasar Pemrograman Web & Automasi No-Code", level: "Pemula", enrolledAt: new Date(Date.now() - 12 * 86400000).toISOString(), progress: 100, quiz: "Lulus (Skor 95)", certificate: "Terbit" },
-        { name: "Siti Rahma", course: "Arsitektur Enterprise & REST API Apps Script", level: "Tingkat Lanjut", enrolledAt: new Date(Date.now() - 24 * 86400000).toISOString(), progress: 33, quiz: "Remedial (Skor 65)", certificate: "Menunggu" }
+        { name: "Budi Santoso", course: "Dasar Pemrograman Web & Automasi No-Code", level: "Pemula", enrolledAt: new Date(Date.now() - 7 * 86400000).toISOString(), progress: 100, quiz: "Lulus (Skor 95)", certificate: "Terbit" },
+        { name: "Siti Rahma", course: "Google Sheets Formula untuk Kerja Harian", level: "Pemula", enrolledAt: new Date(Date.now() - 12 * 86400000).toISOString(), progress: 50, quiz: "Belum dikerjakan", certificate: "Belum terbit" },
+        { name: "Dimas Pratama", course: "Google Apps Script & Automasi Workflow Modern", level: "Menengah", enrolledAt: new Date(Date.now() - 16 * 86400000).toISOString(), progress: 25, quiz: "Remedial (Skor 65)", certificate: "Belum terbit" },
+        { name: "Maya Putri", course: "Arsitektur Enterprise & REST API Apps Script", level: "Tingkat Lanjut", enrolledAt: new Date(Date.now() - 24 * 86400000).toISOString(), progress: 33, quiz: "Belum dikerjakan", certificate: "Belum terbit" }
       ];
       const rangeDays = [7, 30, 90].indexOf(Number(data.rangeDays || 30)) >= 0 ? Number(data.rangeDays || 30) : 30;
       const rangeStart = Date.now() - rangeDays * 86400000;
@@ -169,7 +182,14 @@
         return new Date(activity.enrolledAt).getTime() >= rangeStart && (!selectedLevel || activity.level === selectedLevel);
       });
       return Promise.resolve({
-        stats: { courses: 4, quizAverage: 82, certificates: 3, prompts: 45, activeMembers: 1420, completionRate: 84.6 },
+        stats: {
+          courses: demo.courses.length,
+          quizAverage: 82,
+          certificates: 3,
+          prompts: demo.library.length,
+          activeMembers: demo.users.filter(function (user) { return user.role === "member" && user.status === "Aktif"; }).length,
+          completionRate: 60
+        },
         courses: demo.courses.filter(function (course) { return course.enrolled; }),
         quizzes: [{ id: "q1", title: "Kuis Evaluasi Modul 3: Google Apps Script API", deadline: "3 hari lagi", questions: 15, passingScore: 80 }],
         activities: filteredActivities.slice(0, 30),
@@ -211,7 +231,7 @@
       return Promise.resolve({
         course: course,
         modules: [{ id: "m1", title: "Integrasi Sheets API & Drive", required: true, sortOrder: 1, lessons: demo.lessons.map(function (lesson, index) {
-          return { id: lesson.id, moduleId: "m1", title: lesson.title, videoUrl: "https://youtu.be/dQw4w9WgXcQ", duration: 12 + index, sortOrder: index + 1, required: true };
+          return { id: lesson.id, moduleId: "m1", title: lesson.title, videoUrl: lesson.videoUrl, duration: 12 + index, sortOrder: index + 1, required: true };
         }) }],
         materials: [{ id: "f1", lessonId: "l1", title: "Panduan Integrasi GAS.pdf", driveFileId: "demo-drive-file", fileName: "Panduan Integrasi GAS.pdf", size: "1.4 MB", required: true }]
       });
@@ -231,7 +251,7 @@
     if (action === "admin.courses") return Promise.resolve({ courses: demo.courses });
     if (action === "admin.quizzes") return Promise.resolve({ quizzes: [{ id: "q1", courseId: "c1", courseTitle: demo.courses[0].title, title: demo.quiz.title, passingScore: 80, questionCount: 3, status: "Aktif" }], courses: demo.courses });
     if (action === "admin.library") return Promise.resolve({ items: demo.library.map(function (item) { return Object.assign({}, item, { status: "Aktif" }); }) });
-    if (action === "admin.users") return Promise.resolve({ users: [{ name: "Rina Setyawati", email: "rina@example.test", role: "member", status: "Aktif" }, { name: "Tania Larasati", email: "tania@example.test", role: "mentor", status: "Aktif" }, { name: "Budi Santoso", email: "budi@example.test", role: "member", status: "Menunggu" }] });
+    if (action === "admin.users") return Promise.resolve({ users: demo.users });
     if (action === "notifications.settings") return Promise.resolve({ whatsappConfigured: false, whatsappEnabled: false, emailEnabled: false, events: [] });
     if (action === "crm.contacts") return Promise.resolve({ contacts: [], queue: [] });
     if (/^(member\.progress\.save|member\.enroll|auth\.logout|admin\.course\.save|admin\.module\.save|admin\.lesson\.save|admin\.material\.save|admin\.quiz\.save|admin\.user\.update|admin\.library\.save|library\.save|crm\.contact\.save|notifications\.settings\.save|notifications\.campaign\.create|notifications\.campaign\.stop)$/.test(action)) {
