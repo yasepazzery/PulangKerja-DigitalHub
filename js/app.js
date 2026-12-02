@@ -9,6 +9,12 @@
   const demoParams = new URLSearchParams(location.search);
   const DEMO = demoParams.get("demo") === "1";
   const DEMO_ROLE = ["admin", "mentor", "member"].includes(demoParams.get("role")) ? demoParams.get("role") : "member";
+  const DEMO_FROM_SHEETS = DEMO && DEMO_ROLE === "member" && demoParams.get("source") === "sheets";
+  const DEMO_SHEETS_READ_ACTIONS = new Set([
+    "member.dashboard", "member.courses", "member.courseDetail", "member.course",
+    "member.certificates", "member.showcase", "library.list", "library.detail",
+    "quiz.detail", "public.catalog", "public.courseDetail"
+  ]);
   const SESSION_KEY = "pkdh_session";
   const THEME_KEY = "pkdh_theme";
   const DEMO_VIDEO_URL = "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?rel=0";
@@ -118,13 +124,19 @@
 
   async function request(action, data, options) {
     options = options || {};
-    if (DEMO) return demoRequest(action, data || {});
+    data = data || {};
+    if (DEMO && !DEMO_FROM_SHEETS) return demoRequest(action, data);
+    if (DEMO_FROM_SHEETS && !DEMO_SHEETS_READ_ACTIONS.has(action)) {
+      return Promise.reject(apiError("Pratinjau Member hanya-baca; perubahan tidak disimpan.", "READ_ONLY_PREVIEW"));
+    }
     if (!GAS_URL || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(GAS_URL)) {
       throw apiError("URL backend belum dikonfigurasi. Isi GAS_URL di frontend/js/config.js.", "CONFIG");
     }
-    const isPublicGet = action === "auth.config" || action === "public.catalog" || action === "public.courseDetail";
+    const backendAction = DEMO_FROM_SHEETS ? "public.demoMemberRead" : action;
+    const backendData = DEMO_FROM_SHEETS ? { action: action, data: data } : data;
+    const isPublicGet = !DEMO_FROM_SHEETS && (action === "auth.config" || action === "public.catalog" || action === "public.courseDetail");
     const method = isPublicGet ? "GET" : "POST";
-    const cacheKey = action + ":" + JSON.stringify(data || {}) + ":" + (state.user ? state.user.email : "public");
+    const cacheKey = backendAction + ":" + JSON.stringify(backendData) + ":" + (state.user ? state.user.email : "public");
     const canCache = method === "GET" && !options.noCache;
     if (canCache) {
       const cached = readCache.get(cacheKey);
@@ -134,13 +146,13 @@
     const url = new URL(GAS_URL);
     const init = { method: method, redirect: "follow", credentials: "omit" };
     if (method === "GET") {
-      url.searchParams.set("action", action);
-      Object.keys(data || {}).forEach(function (key) {
-        if (data[key] != null) url.searchParams.set(key, String(data[key]));
+      url.searchParams.set("action", backendAction);
+      Object.keys(backendData || {}).forEach(function (key) {
+        if (backendData[key] != null) url.searchParams.set(key, String(backendData[key]));
       });
     } else {
       init.headers = { "Content-Type": "text/plain;charset=utf-8" };
-      init.body = JSON.stringify({ action: action, data: data || {}, token: state.token || "" });
+      init.body = JSON.stringify({ action: backendAction, data: backendData, token: DEMO_FROM_SHEETS ? "" : (state.token || "") });
     }
     const controller = new AbortController();
     init.signal = controller.signal;
@@ -343,7 +355,7 @@
     const hasPageSearch = ["catalog", "courses", "library"].includes(routeInfo().name);
     const search = hasPageSearch ? "" : '<label class="searchbox">' + icon("search") + '<span class="sr-only">Cari kelas</span><input id="global-search" type="search" placeholder="Cari kelas..."></label>';
     const memberPreview = role === "admin"
-      ? '<a class="btn btn-secondary btn-sm view-member-link" href="' + esc(memberPreviewUrl()) + '" target="_blank" rel="noopener noreferrer" aria-label="Pratinjau tampilan Member di tab baru, data contoh tidak tersimpan" title="Pratinjau Member (data contoh, tidak tersimpan)">' + icon("visibility") + '<span class="view-member-label">View Member</span></a>'
+      ? '<a class="btn btn-secondary btn-sm view-member-link" href="' + esc(memberPreviewUrl()) + '" target="_blank" rel="noopener noreferrer" aria-label="Pratinjau Member di tab baru, data contoh dibaca dari Sheets" title="Pratinjau Member dari Sheets, hanya-baca">' + icon("visibility") + '<span class="view-member-label">View Member</span></a>'
       : "";
     return '<header class="topbar"><div class="topbar-left"><button class="icon-button mobile-menu" data-action="toggle-sidebar" aria-label="Buka menu">' + icon("menu") + '</button>' + search + '</div>' +
       '<div class="topbar-actions"><span class="role-pill">' + esc(roleLabel(role)) + '</span>' + memberPreview + '<button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="' + (currentTheme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode malam") + '" title="' + (currentTheme === "dark" ? "Mode terang" : "Mode malam") + '">' + icon(currentTheme === "dark" ? "light_mode" : "dark_mode") + '</button><button class="icon-button notification-button" aria-label="Notifikasi">' + icon("notifications") + '</button><button class="icon-button logout-button" data-action="logout" aria-label="Keluar" title="Keluar">' + icon("logout") + '</button><div class="user-chip"><div class="avatar">' + esc(initials(name)) + '</div><div class="user-meta"><strong>' + esc(name) + '</strong><small>' + esc(roleLabel(role)) + '</small></div></div></div></header>';
@@ -353,6 +365,7 @@
     const url = new URL(location.href);
     url.searchParams.set("demo", "1");
     url.searchParams.set("role", "member");
+    url.searchParams.set("source", "sheets");
     url.hash = "#/dashboard";
     return url.href;
   }
@@ -843,23 +856,27 @@
 
   async function fetchForRoute(info) {
     if (DEMO) {
+      const readDemo = DEMO_FROM_SHEETS
+        ? function (action, data) { return request(action, data, { noCache: true }); }
+        : demoRequest;
       if (info.name === "dashboard") {
         const action = state.user.role === "admin" ? "admin.dashboard" : state.user.role === "mentor" ? "mentor.dashboard" : "member.dashboard";
-        return demoRequest(action, dashboardFilters());
+        return readDemo(action, dashboardFilters());
       }
-      if (info.name === "reports") return demoRequest("admin.reports", dashboardFilters());
-      if (info.name === "catalog" || info.name === "courses") return demoRequest("public.catalog", {});
-      if (info.name === "course") return demoRequest("member.courseDetail", { courseId: info.id });
-      if (info.name === "learn") return demoRequest("member.course", { courseId: info.id });
-      if (info.name === "library") return demoRequest("library.list", {});
-      if (info.name === "quiz") return demoRequest("quiz.detail", { quizId: info.id });
-      if (info.name === "certificates") return demoRequest("member.certificates", {});
+      if (info.name === "reports") return readDemo("admin.reports", dashboardFilters());
+      if (info.name === "catalog") return readDemo("public.catalog", {});
+      if (info.name === "courses") return readDemo(DEMO_FROM_SHEETS ? "member.courses" : "public.catalog", {});
+      if (info.name === "course") return readDemo("member.courseDetail", { courseId: info.id });
+      if (info.name === "learn") return readDemo("member.course", { courseId: info.id });
+      if (info.name === "library") return readDemo("library.list", {});
+      if (info.name === "quiz") return readDemo("quiz.detail", { quizId: info.id });
+      if (info.name === "certificates") return readDemo("member.certificates", {});
       if (info.name === "manage-courses") return demoRequest("admin.courses", {});
       if (info.name === "manage-curriculum") return demoRequest("admin.course.curriculum", { courseId: info.id });
       if (info.name === "manage-quizzes") return demoRequest("admin.quizzes", {});
       if (info.name === "manage-library") return demoRequest("admin.library", {});
       if (info.name === "manage-users") return demoRequest("admin.users", {});
-      if (info.name === "showcase") return demoRequest("member.showcase", {});
+      if (info.name === "showcase") return readDemo("member.showcase", {});
       if (info.name === "manage-showcase") return demoRequest("admin.showcase", {});
       if (info.name === "crm") return demoRequest("crm.contacts", {});
       if (info.name === "settings") return demoRequest("notifications.settings", {});
@@ -913,7 +930,12 @@
     const routeKey = location.hash;
     state.route = info.name;
     app.classList.remove("is-refreshing");
-    if (DEMO) document.body.insertAdjacentHTML("beforeend", document.querySelector(".demo-banner") ? "" : '<div class="demo-banner">Mode pratinjau — data contoh, tidak tersimpan</div>');
+    if (DEMO) {
+      const banner = DEMO_FROM_SHEETS
+        ? "Mode pratinjau Member — data contoh dibaca dari Sheets; hanya-baca"
+        : "Mode pratinjau — data contoh, tidak tersimpan";
+      document.body.insertAdjacentHTML("beforeend", document.querySelector(".demo-banner") ? "" : '<div class="demo-banner">' + esc(banner) + "</div>");
+    }
     if (!state.user) {
       app.innerHTML = guestPage();
       if (info.name === "catalog") loadGuestCatalog();
@@ -938,6 +960,9 @@
       const data = await fetchForRoute(info);
       if (location.hash !== routeKey) return;
       state.result = data || {};
+      if (DEMO_FROM_SHEETS && info.name === "dashboard" && state.result.user) {
+        state.user = Object.assign({}, state.user, state.result.user);
+      }
       readCache.set(cacheKey, { at: Date.now(), value: state.result });
       app.classList.remove("is-refreshing");
       app.innerHTML = shell(renderPage(info, state.result), state.user, state.user.role);
