@@ -12,6 +12,7 @@
   const SESSION_KEY = "pkdh_session";
   const THEME_KEY = "pkdh_theme";
   let currentTheme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  let googleIdentityInitialized = false;
   const DEMO_USER = { name: "Rina Setyawati", email: "rina@example.test", role: "member", status: "active" };
   let state = {
     user: DEMO ? Object.assign({}, DEMO_USER, { role: DEMO_ROLE }) : null,
@@ -789,7 +790,7 @@
     }
     return '<div class="auth-layout auth-layout-login"><main class="auth-main"><section class="auth-card"><div class="brand"><div class="brand-mark small">PK</div><span class="brand-name">PulangKerja Digital Hub</span></div><p class="eyebrow">Selamat datang</p><h2>Masuk ke akun Anda</h2><p class="muted">Gunakan akun Google untuk mengakses kelas, progres, dan sertifikat.</p>' +
       (state.configError ? '<div class="alert alert-error" style="margin:16px 0">' + icon("warning") + '<div><strong>Backend belum terhubung</strong><p style="margin:5px 0 0">' + esc(state.configError) + '</p></div></div><p class="caption">URL backend akan diisi pada <code>frontend/js/config.js</code> setelah Web App GAS tersedia.</p>' : "") +
-      '<div id="google-signin" class="google-signin-slot"></div><button class="google-button" id="google-login" ' + (!state.googleClientId ? "disabled" : "") + '>' + icon("login") + " Lanjutkan dengan Google</button><p class=\"caption\" style=\"margin-top:16px\">Akun baru perlu persetujuan admin sebelum dapat mengakses kelas.</p><p class=\"caption\" style=\"margin-top:8px\">Belum terhubung? <button class=\"btn btn-ghost btn-sm\" data-route=\"catalog\">Lihat katalog kelas</button></p></section></main></div>";
+      '<div id="google-signin" class="google-signin-slot"></div><button class="google-button" id="google-login" ' + (!state.googleClientId || !googleIdentityInitialized ? "disabled" : "") + '>' + icon("login") + " Lanjutkan dengan Google</button><p class=\"caption\" style=\"margin-top:16px\">Akun baru perlu persetujuan admin sebelum dapat mengakses kelas.</p><p class=\"caption\" style=\"margin-top:8px\">Belum terhubung? <button class=\"btn btn-ghost btn-sm\" data-route=\"catalog\">Lihat katalog kelas</button></p></section></main></div>";
   }
 
   function dashboardFilters() {
@@ -977,20 +978,30 @@
   function initGoogleButton() {
     const button = document.getElementById("google-login");
     if (!button || !state.googleClientId) return;
-    button.disabled = false;
-    button.addEventListener("click", function () {
-      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-        toast("Layanan Google Sign-In belum termuat. Periksa koneksi lalu muat ulang.", "error");
-        return;
-      }
-      window.google.accounts.id.initialize({
+    const googleId = window.google && window.google.accounts && window.google.accounts.id;
+    if (!googleId) {
+      button.disabled = true;
+      return;
+    }
+    if (!googleIdentityInitialized) {
+      googleId.initialize({
         client_id: state.googleClientId,
         callback: handleGoogleCredential,
         auto_select: false,
         cancel_on_tap_outside: true
       });
-      window.google.accounts.id.prompt();
-    });
+      googleIdentityInitialized = true;
+    }
+    button.disabled = false;
+  }
+
+  function startGoogleSignIn() {
+    const googleId = window.google && window.google.accounts && window.google.accounts.id;
+    if (!googleIdentityInitialized || !googleId) {
+      toast("Layanan Google Sign-In belum termuat. Periksa koneksi lalu muat ulang.", "error");
+      return;
+    }
+    googleId.prompt();
   }
 
   async function handleGoogleCredential(response) {
@@ -1524,6 +1535,8 @@
   }
 
   document.addEventListener("click", function (event) {
+    const googleLogin = event.target.closest("#google-login");
+    if (googleLogin) { startGoogleSignIn(); return; }
     const route = event.target.closest("[data-route]");
     if (route) { event.preventDefault(); go(route.dataset.route); return; }
     const category = event.target.closest("[data-category]");
