@@ -234,6 +234,8 @@ tbody tr:hover { background: #f8fafc; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 
 .auth-layout { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr); background: var(--surface-soft); }
+.auth-layout-login { grid-template-columns: minmax(0, 1fr); }
+.auth-layout-login .auth-main { min-height: 100vh; }
 .auth-aside { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(32px, 7vw, 84px); color: #fff; background: linear-gradient(145deg, #423bad, #7770d6 64%, #ef7777); }
 .auth-aside h1 { max-width: 620px; font-size: clamp(32px, 4vw, 52px); }
 .auth-aside p { max-width: 500px; color: rgba(255,255,255,.84); }
